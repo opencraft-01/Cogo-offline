@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+
+set -e
+
+if [[ -z "$1" ]]; then
+	echo "[!] Hook name not specified. Use `$0` <hook_name>."
+	exit 1
+fi
+
+HOOK_NAME="$1"
+TOP_DIR=$(git rev-parse --show-toplevel)
+HOOKS_DIR="${TOP_DIR}/.githooks/${HOOK_NAME}"
+
+# Exit if hooks directory doesn't exist
+[ -d "$HOOKS_DIR" ] || exit 0
+
+echo "[*] Running ${HOOK_NAME} hooks..."
+
+# Run each executable hook in sorted order. Null-delimited (find -print0 | sort
+# -z | read -d '') tolerates paths with spaces, newlines, or glob characters;
+# process substitution keeps the loop in the main shell so a hook failure exits
+# the dispatcher. `-executable` is deliberately avoided (a GNU primary BSD/macOS
+# find rejects) in favor of a per-file `[ -x ]` test.
+while IFS= read -r -d '' hook; do
+	[ -x "$hook" ] || continue
+	echo "[*] Running $(basename "$hook")..."
+	"$hook" || {
+		echo "[!] Hook $(basename "$hook") failed"
+		exit 1
+	}
+done < <(find "$HOOKS_DIR" -type f -print0 | sort -z)
+
+echo "[*] All ${HOOK_NAME} hooks passed"

@@ -1,0 +1,220 @@
+name: Signed release APK
+
+# Builds the app, signs it with the keystore held in this repository's secrets and publishes
+# the signed APK as a GitHub release.
+#
+# Signing secrets (set in Settings -> Secrets and variables -> Actions). Names are matched
+# case-insensitively and with/without underscores, so "KEY STORE PASS" and KEYSTORE_PASS are
+# the same thing:
+#   keystore   : SIGNING_KEY / SIGNING_KEYSTORE / KEYSTORE_BASE64  (base64 of the .jks/.keystore)
+#   store pass : KEYSTORE_PASS / KEY_STORE_PASS / STORE_PASSWORD
+#   key alias  : ALIAS / KEY_ALIAS
+#   key pass   : KEY_PASSWORD / KEY_PASS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (tag), e.g. v1.0.0"
+        required: false
+        default: "v1.0.0"
+      variant:
+        description: "ABI variant to build"
+        required: false
+        default: "v8"
+        type: choice
+        options:
+          - v8
+          - v7
+
+permissions:
+  contents: write
+
+concurrency:
+  group: signed-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: ${{ github.event.inputs.version || 'v1.0.0' }}
+  VARIANT: ${{ github.event.inputs.variant || 'v8' }}
+
+jobs:
+  release:
+    name: Build, sign and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "cmake;3.22.1" \
+            "ndk;29.0.14206865" > /dev/null
+          echo "ANDROID_HOME=$ANDROID_HOME"
+
+      - name: Resolve signing secrets
+        env:
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: |
+          set -euo pipefail
+          echo "$SECRETS_JSON" > "$RUNNER_TEMP/secrets.json"
+
+          # Prints the first secret name (from the candidates) that is set and non-empty.
+          pick() {
+            for candidate in "$@"; do
+              value=$(jq -r --arg n "$candidate" '.[$n] // empty' "$RUNNER_TEMP/secrets.json")
+              if [ -n "$value" ]; then
+                echo "$candidate"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          KEYSTORE_NAME=$(pick SIGNING_KEY SIGNING_KEYSTORE KEYSTORE_BASE64 KEYSTORE SIGNING_KEY_BASE64 KEYSTORE_FILE KEYSTORE_FILE_BASE64) \
+            || { echo "::error::No keystore secret found. Add one of: SIGNING_KEY, SIGNING_KEYSTORE, KEYSTORE_BASE64, KEYSTORE"; exit 1; }
+          STORE_PASS_NAME=$(pick KEYSTORE_PASS KEY_STORE_PASS KEYSTORE_PASSWORD STORE_PASSWORD SIGNING_STORE_PASS KEY_STORE_PASSWORD SIGNING_STORE_PASSWORD) \
+            || { echo "::error::No keystore password secret found. Add one of: KEYSTORE_PASS, KEY_STORE_PASS, STORE_PASSWORD"; exit 1; }
+          ALIAS_NAME=$(pick ALIAS KEY_ALIAS SIGNING_ALIAS KEYSTORE_ALIAS) \
+            || { echo "::error::No key alias secret found. Add one of: ALIAS, KEY_ALIAS"; exit 1; }
+          KEY_PASS_NAME=$(pick KEY_PASSWORD KEY_PASS SIGNING_KEY_PASS KEYPASS SIGNING_KEY_PASSWORD) \
+            || { echo "::error::No key password secret found. Add one of: KEY_PASSWORD, KEY_PASS"; exit 1; }
+
+          echo "Using keystore secret:      $KEYSTORE_NAME"
+          echo "Using store password secret: $STORE_PASS_NAME"
+          echo "Using alias secret:          $ALIAS_NAME"
+          echo "Using key password secret:   $KEY_PASS_NAME"
+
+          jq -r --arg n "$KEYSTORE_NAME" '.[$n]' "$RUNNER_TEMP/secrets.json" | base64 -d > "$RUNNER_TEMP/release.jks"
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$(jq -r --arg n "$STORE_PASS_NAME" '.[$n]' "$RUNNER_TEMP/secrets.json")" > /dev/null 2>&1; then
+            echo "::error::The keystore secret did not decode to a keystore the store password opens. Check that $KEYSTORE_NAME is base64 of the .jks and $STORE_PASS_NAME is its store password."
+            exit 1
+          fi
+
+          {
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_PASS<<__EOF__"
+            jq -r --arg n "$STORE_PASS_NAME" '.[$n]' "$RUNNER_TEMP/secrets.json"
+            echo "__EOF__"
+            echo "KEY_ALIAS<<__EOF__"
+            jq -r --arg n "$ALIAS_NAME" '.[$n]' "$RUNNER_TEMP/secrets.json"
+            echo "__EOF__"
+            echo "KEY_PASS<<__EOF__"
+            jq -r --arg n "$KEY_PASS_NAME" '.[$n]' "$RUNNER_TEMP/secrets.json"
+            echo "__EOF__"
+          } >> "$GITHUB_ENV"
+
+      - name: Write google-services.json
+        # The app module applies the google-services plugin, which fails the build when the file
+        # is missing. Upstream injects theirs from a secret; this build does not need Firebase,
+        # so a well-formed placeholder for this package is enough.
+        run: |
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "cogo-offline",
+              "storage_bucket": "cogo-offline.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": {
+                    "package_name": "com.itsaky.androidide"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Build signed release APK
+        run: |
+          set -euo pipefail
+          ./gradlew ":app:assemble$(echo "${VARIANT:0:1}" | tr '[:lower:]' '[:upper:]')${VARIANT:1}Release" \
+            --no-daemon --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError" \
+            -Dandroid.aapt2.daemonHeapSize=4096M \
+            -Dorg.gradle.parallel=false
+
+      - name: Sign the APK
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/36.0.0)
+          UNSIGNED=$(find app/build/outputs/apk -path "*${VARIANT}/release/*.apk" | head -n 1)
+          echo "Unsigned APK: $UNSIGNED"
+
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-pass env:KEYSTORE_PASS \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass env:KEY_PASS \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "Cogo-Offline-${RELEASE_VERSION#v}.apk" \
+            "$RUNNER_TEMP/aligned.apk"
+
+          "$BUILD_TOOLS/apksigner" verify --print-certs "Cogo-Offline-${RELEASE_VERSION#v}.apk"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK="Cogo-Offline-${RELEASE_VERSION#v}.apk"
+          NOTES="Signed release build of Code on the Go.
+
+          - Feedback (message) bubble removed from every screen
+          - New: open a project from a ZIP archive (home screen -> \"Open a project from ZIP\")
+          - Built from commit ${GITHUB_SHA}"
+
+          if gh release view "$RELEASE_VERSION" > /dev/null 2>&1; then
+            gh release upload "$RELEASE_VERSION" "$APK" --clobber
+          else
+            gh release create "$RELEASE_VERSION" "$APK" \
+              --title "Cogo Offline ${RELEASE_VERSION#v}" \
+              --notes "$NOTES"
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cogo-Offline-${{ env.RELEASE_VERSION }}
+          path: Cogo-Offline-*.apk
+          retention-days: 14
