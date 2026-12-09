@@ -65,12 +65,12 @@ jobs:
       - name: Install SDK packages
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0" \
-            "cmake;3.22.1" \
-            "ndk;29.0.14206865" > /dev/null
+          # Platforms and build-tools are required; NDK and CMake are only needed by the native
+          # modules, so a missing version must not stop the build.
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          sdkmanager --install "cmake;3.22.1" > /dev/null || echo "::warning::cmake not installed"
+          sdkmanager --install "ndk;29.0.14206865" > /dev/null || echo "::warning::NDK not installed"
+          sudo apt-get update -qq && sudo apt-get install -y -qq advancecomp || echo "::warning::advzip not installed"
           echo "ANDROID_HOME=$ANDROID_HOME"
 
       - name: Resolve signing secrets
@@ -162,10 +162,15 @@ jobs:
           }
           JSON
 
+      - name: Download release assets
+        # Not a dependency of assemble*Release when GITHUB_ACTIONS=true, so it has to be explicit.
+        run: ./gradlew :app:assetsDownloadRelease --no-daemon --stacktrace
+
       - name: Build signed release APK
         run: |
           set -euo pipefail
-          ./gradlew ":app:assemble$(echo "${VARIANT:0:1}" | tr '[:lower:]' '[:upper:]')${VARIANT:1}Release" \
+          VARIANT_UPPER="$(echo "${VARIANT:0:1}" | tr '[:lower:]' '[:upper:]')${VARIANT:1}"
+          ./gradlew ":app:assemble${VARIANT_UPPER}Release" \
             --no-daemon --stacktrace \
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError" \
             -Dandroid.aapt2.daemonHeapSize=4096M \
@@ -174,7 +179,8 @@ jobs:
       - name: Sign the APK
         run: |
           set -euo pipefail
-          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/36.0.0)
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          echo "Using build-tools: $BUILD_TOOLS"
           UNSIGNED=$(find app/build/outputs/apk -path "*${VARIANT}/release/*.apk" | head -n 1)
           echo "Unsigned APK: $UNSIGNED"
 
