@@ -189,13 +189,29 @@ jobs:
                    assets/release/v7/data/common \
                    assets/release/v8/data/common
           mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android -keypass android \
-              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US" > /dev/null
-          fi
+          # AGP resolves the default debug keystore relative to ANDROID_SDK_HOME / ANDROID_USER_HOME
+          # when they are set, so create it in every candidate location.
+          for base in "$HOME" "${ANDROID_SDK_HOME:-$HOME}" "${ANDROID_USER_HOME:-$HOME}"; do
+            mkdir -p "$base/.android"
+            if [ ! -f "$base/.android/debug.keystore" ]; then
+              keytool -genkeypair -v \
+                -keystore "$base/.android/debug.keystore" \
+                -storepass android -keypass android \
+                -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US" > /dev/null
+            fi
+          done
+
+      - name: Cache Gradle
+        # A cold build of this project takes about an hour; the cache keeps later runs short.
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'settings.gradle.kts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: Download release assets
         # Not a dependency of assemble*Release when GITHUB_ACTIONS=true, so it has to be explicit.
@@ -205,7 +221,11 @@ jobs:
         run: |
           set -euo pipefail
           VARIANT_UPPER="$(echo "${VARIANT:0:1}" | tr '[:lower:]' '[:upper:]')${VARIANT:1}"
+          # recompressApk runs as a finalizer of assemble<Variant>Release and re-signs the APK with
+          # AGP's debug signing config, which fails here (apksigner exits 2). The APK is signed with
+          # the release keystore in the next step instead, so that task is skipped.
           ./gradlew ":app:assemble${VARIANT_UPPER}Release" \
+            -x recompressApk \
             --no-daemon --stacktrace \
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError" \
             -Dandroid.aapt2.daemonHeapSize=4096M \
