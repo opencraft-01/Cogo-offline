@@ -1,31 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <!--
-  ~  This file is part of AndroidIDE.
-  ~  Landscape: more compact list item so more actions fit on screen.
+  ~  Landscape variant of the home screen action row: same ACS card look.
   -->
-
-<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/itemButton"
-    style="@style/Widget.Material3.Button.TextButton.Icon"
     android:layout_width="match_parent"
-
     android:layout_height="wrap_content"
-    android:minHeight="48dp"
+    android:layout_margin="4dp"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="0dp">
 
-    android:layout_marginTop="1dp"
-    android:layout_marginBottom="1dp"
-    android:elevation="0dp"
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/itemButton"
+        style="@style/Widget.Material3.Button.TextButton.Icon"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:elevation="0dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:stateListAnimator="@null"
+        android:textAlignment="textStart"
+        android:textColor="?attr/colorOnSurface"
+        android:textStyle="bold"
+        app:cornerRadius="16dp"
+        app:iconGravity="textStart"
+        app:iconPadding="12dp"
+        app:iconTint="?attr/colorOnSurface"
+        app:rippleColor="@android:color/transparent"
+        tools:icon="@drawable/ic_add"
+        tools:text="@string/msg_create_new_project" />
 
-    android:maxLines="3"
-    android:ellipsize="end"
-
-    android:textAlignment="textStart"
-    android:textColor="?attr/colorOnBackground"
-    android:textStyle="bold"
-    app:iconPadding="12dp"
-    app:iconTint="?attr/colorOnBackground"
-    tools:icon="@drawable/ic_add"
-    tools:text="@string/msg_create_new_project" />
+</com.google.android.material.card.MaterialCardView>

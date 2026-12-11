@@ -56,7 +56,8 @@ class MainActionsListAdapter
 			val action = getAction(index = position)
 			val binding = holder.binding
 
-			binding.root.apply {
+			// The row is a card wrapping the button now, so bind onto the button, not the root.
+			binding.itemButton.apply {
 				val originalText = action.label
 				text = originalText
 				isEnabled = action.enabled

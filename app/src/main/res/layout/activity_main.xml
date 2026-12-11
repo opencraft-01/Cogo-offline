@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~  Home screen shell, in the Android Code Studio (ACS) style: a transparent app bar with a
+  ~  centred title and subtitle, and the screens stacked underneath it.
+  -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -12,6 +16,7 @@
         android:id="@+id/appbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@android:color/transparent"
         android:fitsSystemWindows="true"
         app:layout_behavior="com.google.android.material.appbar.AppBarLayout$Behavior"
         app:layout_constraintEnd_toEndOf="parent"
@@ -19,10 +24,13 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <com.google.android.material.appbar.MaterialToolbar
-            android:layout_width="match_parent"
             android:id="@+id/codeOnTheGoLabel"
-            android:layout_height="match_parent"
-            android:background="?attr/colorSurface"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="@android:color/transparent"
+            app:subtitle="@string/app_subtitle"
+            app:subtitleCentered="true"
+            app:subtitleTextAppearance="@style/TextAppearance.Material3.BodySmall"
             app:title="@string/app_name"
             app:titleCentered="true"
             app:titleTextAppearance="@style/TextAppearance.AndroidIDE.TitleLarge.Bold" />
@@ -33,7 +41,6 @@
         android:id="@+id/fragment_containers_parent"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="?attr/colorSurface"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -79,7 +86,7 @@
             android:id="@+id/clone_repository_view"
             android:name="com.itsaky.androidide.fragments.CloneRepositoryFragment"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" 
+            android:layout_height="match_parent"
             android:visibility="gone" />
     </FrameLayout>
 

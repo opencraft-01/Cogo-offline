@@ -1,40 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~  Home screen, in the Android Code Studio (ACS) style: a large centred brand mark, the
+  ~  "Get started" heading with its greeting line, and the action rows below it.
+  -->
 <androidx.constraintlayout.widget.ConstraintLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   android:id="@+id/coordinator"
-  android:background="?attr/colorSurface"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
+  android:background="?attr/colorSurface"
+  android:fitsSystemWindows="true"
   app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior">
 
   <LinearLayout
     android:id="@+id/headerContainer"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:layout_margin="16dp"
+    android:layout_marginTop="24dp"
     android:clickable="true"
-    app:layout_constraintBottom_toBottomOf="parent"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical"
     app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toTopOf="parent"
-    app:layout_constraintVertical_bias="0.15">
+    app:layout_constraintTop_toTopOf="parent">
+
     <com.google.android.material.imageview.ShapeableImageView
       android:id="@+id/main_image"
-      android:layout_width="50dp"
-      android:layout_height="50dp"
+      android:layout_width="80dp"
+      android:layout_height="80dp"
       android:importantForAccessibility="no"
       android:src="@drawable/cogo_brand_mark" />
-<!--      app:shapeAppearance="@style/AppTheme.ShapeAppearance.MainFragment.Logo" />-->
 
     <TextView
       android:id="@+id/getStarted"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginTop="8dp"
+      android:layout_marginTop="10dp"
       android:text="@string/get_started"
       android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
       android:textStyle="bold" />
@@ -44,25 +48,31 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginTop="4dp"
-      android:layout_marginBottom="16dp"
-      android:text="@string/msg_create_new_project_greeting"
+      android:layout_marginBottom="4dp"
       android:clickable="true"
-      android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+      android:focusable="true"
+      android:text="@string/msg_create_new_project_greeting"
+      android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+      android:textColor="?attr/colorOnSurfaceVariant" />
 
   </LinearLayout>
 
   <androidx.recyclerview.widget.RecyclerView
     android:id="@+id/actions"
-    android:layout_width="wrap_content"
+    android:layout_width="0dp"
     android:layout_height="0dp"
+    android:layout_marginStart="12dp"
     android:layout_marginTop="16dp"
+    android:layout_marginEnd="12dp"
     android:layout_marginBottom="16dp"
+    android:clipToPadding="false"
+    android:paddingBottom="8dp"
+    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
     app:layout_constraintBottom_toTopOf="@id/versionLabel"
     app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintTop_toBottomOf="@id/headerContainer"
     app:layout_goneMarginBottom="16dp"
-    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
     tools:listitem="@layout/layout_main_action_item" />
 
   <TextView
