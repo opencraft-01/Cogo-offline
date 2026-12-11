@@ -20,19 +20,18 @@
   xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:paddingTop="4dp"
-  android:paddingBottom="4dp"
+  android:paddingTop="8dp"
+  android:paddingBottom="8dp"
   android:paddingStart="16dp"
   android:paddingEnd="16dp">
 
   <TextView
     android:id="@+id/module_name"
     android:layout_width="0dp"
-    android:layout_height="0dp"
-    android:gravity="center_vertical"
+    android:layout_height="wrap_content"
     android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
-    app:layout_constraintBottom_toBottomOf="@id/variant_name_layout"
-    app:layout_constraintEnd_toStartOf="@id/variant_name_layout"
+    android:textStyle="bold"
+    app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintTop_toTopOf="parent"
     tools:text=":app" />
@@ -40,24 +39,45 @@
   <com.google.android.material.textfield.TextInputLayout
     android:id="@+id/variant_name_layout"
     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-    android:layout_width="wrap_content"
-    android:minWidth="120dp"
+    android:layout_width="0dp"
     android:layout_height="wrap_content"
-    app:boxStrokeWidth="0dp"
-    app:boxStrokeColor="@android:color/transparent"
+    android:layout_marginTop="8dp"
+    android:hint="Build Variant"
     app:layout_constraintEnd_toEndOf="parent"
-    app:layout_constraintStart_toEndOf="@id/module_name"
-    app:layout_constraintTop_toTopOf="parent"
-    tools:text=":app">
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toBottomOf="@id/module_name">
 
     <AutoCompleteTextView
       android:id="@+id/variant_name"
       android:layout_width="match_parent"
       android:layout_height="match_parent"
-      android:inputType="none"
-      android:maxLines="1"
-      android:ellipsize="none" />
+      android:inputType="none" />
 
   </com.google.android.material.textfield.TextInputLayout>
+
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/edit_config"
+    style="@style/Widget.Material3.Button.TextButton.Icon"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:text="Edit Version &amp; SDK"
+    app:icon="@drawable/ic_edit"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toBottomOf="@id/variant_name_layout" />
+
+  <TextView
+    android:id="@+id/module_info"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="8dp"
+    android:gravity="center_vertical|end"
+    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+    android:textColor="?android:textColorSecondary"
+    app:layout_constraintBottom_toBottomOf="@id/edit_config"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toEndOf="@id/edit_config"
+    app:layout_constraintTop_toTopOf="@id/edit_config"
+    tools:text="v1.0 • Min 21 • Target 34" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
