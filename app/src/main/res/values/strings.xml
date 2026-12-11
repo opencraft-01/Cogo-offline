@@ -35,4 +35,5 @@
     <string name="zip_error_no_project">no Android or Gradle project was found inside it.</string>
     <string name="zip_error_too_large">it is too large to import.</string>
     <string name="zip_error_io">the file could not be read or written.</string>
+    <string name="hint_android_ndk_version">Android NDK version</string>
 </resources>
